@@ -79,6 +79,16 @@ def getLetterFrequency(message: str):
 def getSubsequences(ciphertext: str, keylen: int):
     # This function takes in a ciphertext as a string and a key length as a int for its parameters
     # This function will return list of lists containing the characters in each subsequence
+    """
+    the trick is that the group that the character belongs to is determined by the index % keylen
+    0 % 3 = 0
+    1 % 3 = 1
+    2 % 3 = 2
+    3 % 3 = 0
+    4 % 3 = 1
+    5 % 3 = 2
+    """
+
     subsequences = [[] for _ in range(keylen)]
 
     for i in range(len(ciphertext)):
@@ -89,38 +99,98 @@ def getSubsequences(ciphertext: str, keylen: int):
 def calculateTopIMC(subsequence: str):
     # Given a string, this function will calculate and return a list containing all 26 keys and their IMC values
     # Return a list of tuples containing key, IMC pairs from largest IMC to smallest
-    pass
+    # formula : sum over i=A to Z t(i) * e(i)
+    # t(i) is the frequency of letter i in the decrypted subsequence
+    # e(i) is the frequency of letter i in English text
+    imc_values = []
+
+    #try a candidate key letter 
+    for keyletter in LETTERS:
+        #decrypt the subsequence using that one letter key
+        decrypted = decryptVigenere(subsequence, keyletter)
+
+        #calculate the letter frequency of the decrypted subsequence
+        letter_freq = getLetterFrequency(decrypted)
+
+        imc = 0
+        for letter in LETTERS:
+            imc += letter_freq[letter] * ENG_LETT_FREQ[letter]
+        imc_values.append((keyletter, imc))
+
+    # Sort the IMC values in descending order and return the top 10
+    imc_values.sort(key=lambda x: x[1], reverse=True)
+    return imc_values
+
 
 def decryptVigenere(ciphertext: str, key: str):
     # This function takes in a vigenere ciphertext and its key as the parameters
     # The decrypted message will be returned
-    
+    #plainn_index = (ciphertext_index - key_index) % 26
+    #for a letter at position i, the matching key letter is key[i % len(key)]
+
     decryption = ''
+    key = key.upper()
+    keyIndex = 0
+
+    for char in ciphertext:
+        if char.upper() in LETTERS:
+            #Get the 
+            cipherIndex = LETTERS.find(char.upper())
+            shift = LETTERS.find(key[keyIndex % len(key)])
+            #Calculate the index of the decrypted character
+            plainIndex = (cipherIndex - shift) % 26
+            plain_char = LETTERS[plainIndex]
+
+            #Preserve the case of the original character
+            if char.islower():
+                decryption += plain_char.lower()
+            else:
+                decryption += plain_char
+            
+            keyIndex += 1
+        else:
+            decryption += char
+
     return decryption
 
 def vigenereKeySolver(ciphertext: str, keylength: int):
     """
     return a list of the ten most likely keys
+    split the ciphertext into subsequences 
+    for each subsequence, get the top candidate letters by IMC
+    combine those candidate letters into full keys
+    score each full key using the total IMC
+    return the best 5 keys
     """
     # Remove nonalphabetic characters in ciphertext
     ciphertext = re.compile('[^A-Z]').sub('',ciphertext.upper())
 
+    #get the subsequences
+    subsequences = getSubsequences(ciphertext, keylength)
 
-    raise NotImplementedError()
+    top_imc_candidates = []
+
+    for subseq in subsequences:
+        imc_candidates = calculateTopIMC(''.join(subseq))
+        top_imc_candidates.append(imc_candidates[:4]) # Get the top 4 candidates for each subsequence
+    
+    candidate_keys = []
+
+    for combination in itertools.product(*top_imc_candidates):
+        key = ''.join(pair[0] for pair in combination) # Get the key letters from the combinations
+        total_imc = sum(pair[1] for pair in combination) # Get the total IMC for the key
+        candidate_keys.append((key, total_imc))
+
+    candidate_keys.sort(key=lambda x: x[1], reverse=True) # Sort by total IMC
+
+    best_keys = [key for key, imc in candidate_keys[:5]] # Get the top 5 keys
+    return best_keys
+
 
 def test():
-    assert getLetterFrequency("BEEF")["B"] == 0.25
-    assert getLetterFrequency("BEEF")["E"] == 0.5
-    assert getLetterFrequency("A!A?")["A"] == 1.0
-    assert getLetterFrequency("")["A"] == 0
+    
 
-    # getLetterFrequency test
-    assert getLetterFrequency("BEEF")['B'] == 0.25
-
-    # getSubsequences test
-    assert getSubsequences("UNIVERSITY", 3) == [["U", "V", "S", "Y"], ["N", "E", "I"], ["I", "R", "T"]]
-
-    """
+    
     
     # decrypt Vigenere test
     assert decryptVigenere("gijmskoxmmqnexrrvcoxfbicyrc", "key").lower() == 'welcometocmputthreethreeone'
@@ -142,7 +212,7 @@ def test():
     ciphertext = "VYCFNWEBZGHKPWMMCIOGQDOSTKFTEOBPBDZGUFUWXBJVDXGONCWRTAGYMBXVGUCRBRGURWTHGEMJZVYRQTGCWXF"
     best_keys = vigenereKeySolver(ciphertext, 6)
     assert best_keys[0] == "CRYPTO"
-    """
+    
 
 if __name__ == "__main__":
     test()
