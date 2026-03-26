@@ -4,7 +4,7 @@
 #
 # CMPUT 331 Student Submission License
 # Version 1.1
-# Copyright 2025 <<Insert your name here>>
+# Copyright 2026 Precious Ajilore
 #
 # Redistribution is forbidden in all circumstances. Use of this software
 # without explicit authorization from the author is prohibited.
@@ -32,8 +32,8 @@
 
 """
 CMPUT 331 Assignment 8 Problem 3 Student Solution
-March 2025
-Author: <Your name here>
+March 2026
+Author: Precious Ajilore
 """
 
 from a8p2 import hackVigenere
@@ -42,7 +42,22 @@ from sys import flags
 
 
 def crackPassword(encrypted_file="password_protected.txt", output_file="plaintext.txt"):
-    raise NotImplementedError()
+    #read the ciphertext from the file
+    with open(encrypted_file, 'r', encoding='utf-8') as f:
+        ciphertext = f.read()
+
+
+    # get the key with hackVigenere(ciphertext)
+    key = hackVigenere(ciphertext)
+
+    # decrypt with decryptVigenere(ciphertext, key)
+    plaintext = decryptVigenere(ciphertext, key)
+
+    #write the plaintext to the output file
+    with open(output_file, 'w', encoding='utf-8') as f:
+        f.write(plaintext)
+
+
 
 def test():
     crackPassword()

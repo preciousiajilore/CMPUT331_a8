@@ -43,7 +43,7 @@ import math
 from collections import Counter
 
 def buildNgramModel(corpus: str, n: int):
-    with open(corpus, 'r') as f:
+    with open(corpus, 'r', encoding='utf-8') as f:
         text = f.read()
     
     # Remove non-alphabetic characters and convert to uppercase
